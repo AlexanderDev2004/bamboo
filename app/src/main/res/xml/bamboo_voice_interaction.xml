@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:sessionService="com.bamboo.app.assist.BambooVoiceInteractionSessionService"
+    android:recognitionService="com.bamboo.app.assist.BambooRecognitionService"
+    android:settingsActivity="com.bamboo.app.MainActivity"
+    android:supportsAssist="true" />

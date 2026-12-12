@@ -1,0 +1,10 @@
+CC-CEDICT
+Community maintained free Chinese-English dictionary.
+https://www.mdbg.net/chinese/dictionary?page=cc-cedict
+
+Copyright CC-CEDICT contributors.
+Licensed under the Creative Commons Attribution-ShareAlike 4.0 International License.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+The dictionary text bundled with Bamboo is derived from the CC-CEDICT export dated
+2026-12-11. It is imported into a local SQLite FTS4 index when the app first opens.

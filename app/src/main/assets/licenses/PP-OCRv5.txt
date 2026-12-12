@@ -1,0 +1,9 @@
+PP-OCRv5 mobile detection and recognition models
+Part of PaddleOCR, Copyright PaddlePaddle Authors.
+Licensed under the Apache License, Version 2.0.
+https://github.com/PaddlePaddle/PaddleOCR
+https://www.apache.org/licenses/LICENSE-2.0
+
+The ONNX exports used by Bamboo were obtained from the PPOCRv5-ONNX model repository:
+https://huggingface.co/bukuroo/PPOCRv5-ONNX
+They are used locally through ONNX Runtime and are not modified at runtime.

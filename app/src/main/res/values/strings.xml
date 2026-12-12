@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bamboo</string>
+    <string name="floating_lens_service_label">Bamboo floating lens</string>
+    <string name="floating_lens_bubble_description">Scan the screen with Bamboo</string>
+    <string name="floating_lens_description">Adds a small read button over other apps. Tap it to capture the screen and read Chinese text locally. Bamboo takes a screenshot only when you tap the button, and nothing leaves the device.</string>
+</resources>
