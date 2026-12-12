@@ -1,6 +1,10 @@
-# Bamboo
+<p align="center">
+  <img src="docs/assets/bamboo-logo.svg" width="180" height="360" alt="Bamboo logo: a black bamboo grove inside a rectangular frame">
+</p>
 
-Bamboo is an offline Chinese page reader for Android. Photograph a page, tap a word, and read its entry. Words can become active-recall cards that return on a spaced schedule. Recognition, dictionary lookup, notes, and review scheduling all run on the phone.
+<h1 align="center">Bamboo</h1>
+
+<p align="center">Bamboo is an offline Chinese page reader for Android. Photograph a page, tap a word, and read its entry. Words can become active-recall cards that return on a spaced schedule. Recognition, dictionary lookup, notes, and review scheduling all run on the phone.</p>
 
 ![Bamboo home screen](docs/screens/home.png)
 
