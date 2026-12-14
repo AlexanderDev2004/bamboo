@@ -10,6 +10,7 @@ import com.bamboo.app.data.ScanSummary
 import com.bamboo.app.data.AppSettings
 import com.bamboo.app.data.ThemeMode
 import com.bamboo.app.domain.WordSegmenter
+import com.bamboo.app.radicals.KangxiRadicals
 import com.bamboo.app.review.ReviewCard
 import com.bamboo.app.speech.SpeechState
 import com.bamboo.app.ui.components.TopDestination
@@ -18,6 +19,8 @@ import com.bamboo.app.ui.history.HistoryScreen
 import com.bamboo.app.ui.history.HistoryUiState
 import com.bamboo.app.ui.home.HomeScreen
 import com.bamboo.app.ui.home.HomeUiState
+import com.bamboo.app.ui.radicals.RadicalsScreen
+import com.bamboo.app.ui.radicals.RadicalsUiState
 import com.bamboo.app.ui.reader.ReaderLineUi
 import com.bamboo.app.ui.reader.ReaderScreen
 import com.bamboo.app.ui.reader.ReaderUiState
@@ -495,6 +498,51 @@ private fun HistoryEmptyPreview() {
             onScan = {},
             onFilterChange = {},
             onQueryChange = {},
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Radicals", widthDp = 390, heightDp = 844, showBackground = true)
+@Composable
+private fun RadicalsPreview() {
+    BambooTheme(ThemeMode.Light) {
+        RadicalsScreen(
+            state = RadicalsUiState(),
+            onQueryChange = {},
+            onDestinationSelected = {},
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Radicals search", widthDp = 390, heightDp = 844, showBackground = true)
+@Composable
+private fun RadicalsSearchPreview() {
+    BambooTheme(ThemeMode.Light) {
+        RadicalsScreen(
+            state = RadicalsUiState(
+                query = "water",
+                results = KangxiRadicals.search("water"),
+            ),
+            onQueryChange = {},
+            onDestinationSelected = {},
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Radicals search empty", widthDp = 390, heightDp = 844, showBackground = true)
+@Composable
+private fun RadicalsSearchEmptyPreview() {
+    BambooTheme(ThemeMode.Light) {
+        RadicalsScreen(
+            state = RadicalsUiState(
+                query = "dragonfruit",
+                results = KangxiRadicals.search("dragonfruit"),
+            ),
+            onQueryChange = {},
+            onDestinationSelected = {},
         )
     }
 }

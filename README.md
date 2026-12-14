@@ -4,6 +4,12 @@
 
 <h1 align="center">Bamboo</h1>
 
+<p align="center">
+  <a href="https://github.com/AlexanderDev2004/bamboo/actions/workflows/ci.yml">
+    <img src="https://github.com/AlexanderDev2004/bamboo/actions/workflows/ci.yml/badge.svg" alt="CI/CD status">
+  </a>
+</p>
+
 <p align="center">Bamboo is an offline Chinese page reader for Android. Photograph a page, tap a word, and read its entry. Words can become active-recall cards that return on a spaced schedule. Recognition, dictionary lookup, notes, and review scheduling all run on the phone.</p>
 
 ![Bamboo home screen](docs/screens/home.png)
@@ -15,6 +21,7 @@
 - Turns recognized lines into tappable words with longest-match segmentation against CC-CEDICT.
 - Shows pinyin, English senses, measure words, and a character breakdown for each entry.
 - Searches the local dictionary by hanzi, pinyin, or English using SQLite FTS4.
+- Includes a searchable reference to all 214 Kangxi radicals, with each simplified radical form, its Mandarin pinyin, and a concise English meaning.
 - Saves a note for each word in DataStore.
 - Reads words with the installed offline Japanese voice.
 - Adds words to a local active-recall deck. The front shows only the word; revealing shows pinyin, senses, and your note, then four grades schedule the next review.
@@ -38,6 +45,8 @@
 | --- | --- |
 | ![Browse screen](docs/screens/browse.png) | ![Settings screen](docs/screens/settings.png) |
 
+![Radicals screen](docs/screens/radicals.png)
+
 ![History screen](docs/screens/history.png)
 
 ## Tech stack
@@ -51,6 +60,7 @@
 | Anki export | Schema-11 `.apkg` with a Bamboo deck, note type, and scheduling columns, written through the Storage Access Framework |
 | Screen overlay | Opt-in `AccessibilityService` floating button using `TYPE_ACCESSIBILITY_OVERLAY` and `takeScreenshot` |
 | Dictionary search | FTS4 with `unicode61`, an indexed headword table, and pinyin search forms |
+| Radical reference | 214 Kangxi entries with local search across character, pinyin, and English; Unicode Unihan 18.0.0 readings and glosses |
 | OCR | PP-OCRv5 mobile detection and recognition on ONNX Runtime 1.32.0, in pure-JVM `:ocr` |
 | Text recognition models | `ppocrv5-mobile-det.onnx` (4.6 MB), `ppocrv5-mobile-rec.onnx` (16 MB) |
 | Segmentation | Kuromoji 0.9.0 with IPADIC, plus dictionary longest-match for Chinese |
@@ -86,6 +96,10 @@ app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk
 app/build/outputs/apk/debug/app-x86_64-debug.apk
 ```
 
+### CI/CD
+
+Every push to `main` and every pull request runs unit tests, Compose screenshot validation, and a debug build. Pushing a `v*` tag runs the same checks and publishes the three ABI APKs plus `bamboo-apks-sha256.txt` as a [GitHub prerelease](https://github.com/AlexanderDev2004/bamboo/releases). The release artifacts are debug-signed; production signing is not configured.
+
 `gradle.properties` limits Gradle to one worker and a conservative heap because this project was assembled in a memory-constrained sandbox. Raise `org.gradle.jvmargs` on a workstation for a faster full build. Screenshot rendering uses a separate 900 MB test JVM; on a 2 GB machine lower the Gradle daemon heap before running the validation task.
 
 ## How it works
@@ -117,6 +131,12 @@ Search queries are routed by script:
 - English searches the definition text, dropping common stop words.
 
 Exact headword matches rank above prefixes, pinyin matches, and definition matches.
+
+### Radicals
+
+The **Radicals** tab opens a 214-row Kangxi reference. Each row shows the simplified radical form, its Mandarin pinyin, and a concise English meaning. Search normalizes tone marks and punctuation, so 水, shui, shuǐ, and water all find radical 85.
+
+The table is compiled into the app from Unicode Unihan 18.0.0 data. It does not call a lookup service or load a web page.
 
 ## Review deck
 
@@ -165,7 +185,7 @@ Some devices and OEM assistants do not pass screenshots to third-party assistant
 
 - The merged manifest contains no network, storage, or overlay permission. The only runtime permission is the camera. It removes `INTERNET` and `ACCESS_NETWORK_STATE` that transitive libraries declare. The accessibility service is bound by the system and adds no storage, overlay, or network permission.
 - `android:allowBackup` is false, so scans, notes, and review cards are not included in cloud backups.
-- The dictionary, OCR models, and character table are bundled assets.
+- The dictionary, OCR models, and character table are bundled assets, and the radical reference is compiled into the app.
 - TTS selects a Japanese voice whose `isNetworkConnectionRequired` flag is false. The app never opens a network connection.
 - Notes and scan metadata live in app-private DataStore files. Scan images, the review deck, and review schedules live in app-private storage.
 - Anki export writes only to the document the user chooses in Android's file picker. It requests no storage permission and sends nothing over a network.
@@ -191,8 +211,9 @@ Results:
 - A temporary full-data import check measured 4.3 to 4.8 seconds, 125,571 entries, and 198,918 headwords.
 - Segmenter tests pass for longest-match Chinese, punctuation, Kuromoji tokenization, and Japanese readings that IPADIC actually knows.
 - Review scheduler tests cover new-card intervals, Good progression, Hard and Easy pacing, Again lapses, ease bounds, and the one-year cap.
+- Radical tests check all 214 entries, their Kangxi order, and search by hanzi, toned and untoned pinyin, English, case, and punctuation.
 - Anki package tests open the generated `collection.anki2`, verify the deck, note type, fields, and tags, and check new, review, and relearning card rows. A generated package was also imported into a fresh Anki 26.11 collection with scheduling enabled; the review card retained its 10-day due offset and ease, and the relearning card retained its timestamp and lapse.
-- Eighteen Compose previews render and validate in the screenshot test engine, including history, search results, no matches, its empty state, a filtered history state, a filter with no matching pages, the review front, the revealed answer in light and dark, the caught-up state, and the Anki export dialog.
+- Twenty-one Compose previews render and validate in the screenshot test engine, including history, search results, no matches, its empty state, a filtered history state, a filter with no matching pages, the radical table, its search and no-match states, the review front, the revealed answer in light and dark, the caught-up state, and the Anki export dialog.
 - The debug APK builds for `arm64-v8a`, `armeabi-v7a`, and `x86_64`. Inspection confirmed `FTS4` is present in the bundled SQLite native library and that no network permission is merged into the manifest.
 
 The shared sandbox has no emulator or KVM, so camera capture, the Assist lens, the floating accessibility lens, and device TTS were compiled and inspected but not exercised on a running device. The renders above are layoutlib preview renders, not physical-device screenshots. The floating lens in particular depends on Android's accessibility and screenshot APIs, so it needs a real-device check.
@@ -205,11 +226,13 @@ The shared sandbox has no emulator or KVM, so camera capture, the Assist lens, t
 - The review deck is local to Bamboo. Anki export produces a schema-11 `.apkg` with schedules, but Anki will discard those schedules unless **Import scheduling** is enabled in its import dialog. TTS audio is not embedded.
 - The floating lens needs Android 11 or newer, accessibility access, and a window that permits screenshots. It cannot read `FLAG_SECURE` apps.
 - The Japanese voice pronounces Japanese. Chinese compounds without a single-token IPADIC reading are spoken from their written form.
+- The Radicals screen lists the 214 Kangxi components and their common meanings; it does not decompose every dictionary character into radicals.
 - The debug APK is large because it contains both OCR models, the Kuromoji IPADIC dictionary, and ONNX Runtime. A release build or an Android App Bundle is the right distribution format.
 
 ## Credits and licenses
 
 - CC-CEDICT contributors. Dictionary data is licensed under CC BY-SA 4.0. The bundled notice is at `app/src/main/assets/licenses/CC-CEDICT.txt`.
+- Unicode, Inc. Kangxi radical names and Unihan readings for the radical reference, Unicode License V3. Notices are at `app/src/main/assets/licenses/KANGXI-RADICALS.txt` and `app/src/main/assets/licenses/UNICODE.txt`.
 - PaddleOCR PP-OCRv5, Apache License 2.0. Model notice at `app/src/main/assets/licenses/PP-OCRv5.txt`.
 - Kuromoji 0.9.0 and IPADIC, Apache License 2.0 and the IPADIC license.
 - ONNX Runtime, MIT License.

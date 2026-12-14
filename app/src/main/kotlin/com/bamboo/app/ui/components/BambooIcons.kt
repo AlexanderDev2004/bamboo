@@ -3,6 +3,8 @@ package com.bamboo.app.ui.components
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
@@ -264,6 +266,23 @@ object BambooIcons {
                 curveTo(9.79f, 16f, 8f, 14.21f, 8f, 12f)
                 curveTo(8f, 9.79f, 9.79f, 8f, 12f, 8f)
                 close()
+            }
+        }
+    }
+
+    val Radicals: ImageVector by lazy {
+        icon("Bamboo.Radicals") {
+            path(
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.1f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(15.5f, 3.5f)
+                lineTo(10.5f, 8f)
+                moveTo(12.2f, 7.4f)
+                curveTo(11.4f, 11.5f, 10.7f, 15.8f, 9f, 20.5f)
             }
         }
     }

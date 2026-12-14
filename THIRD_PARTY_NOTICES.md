@@ -13,6 +13,16 @@ The dictionary data in `app/src/main/assets/dictionary/cedict.txt.gz.bin` is a C
 
 The app stores the dictionary in a local SQLite FTS4 index and displays definitions with attribution. The bundled asset notice is at `app/src/main/assets/licenses/CC-CEDICT.txt`.
 
+## Unicode Kangxi radicals and Unihan
+
+The radical reference uses Kangxi radical order and simplified component forms. Its Mandarin readings and concise English meanings are derived from Unicode Unihan data version 18.0.0.
+
+- Copyright © 1991-2026 Unicode, Inc.
+- License: Unicode License V3, https://www.unicode.org/license.txt
+- Source: https://www.unicode.org/Public/UCD/latest/ucd/Unihan.zip
+
+The table itself is at `app/src/main/kotlin/com/bamboo/app/radicals/KangxiRadicals.kt`. The bundled notices are at `app/src/main/assets/licenses/KANGXI-RADICALS.txt` and `app/src/main/assets/licenses/UNICODE.txt`.
+
 ## PP-OCRv5 models
 
 `app/src/main/assets/ocr/det.onnx`, `app/src/main/assets/ocr/rec.onnx`, and `app/src/main/assets/ocr/charset.txt` are the PP-OCRv5 mobile detection and recognition models and character table.

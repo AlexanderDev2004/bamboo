@@ -32,6 +32,7 @@ enum class TopDestination(
     Read("Read", Icons.Filled.Home, Icons.Outlined.Home),
     Review("Review", BambooIcons.Review, BambooIcons.Review),
     Browse("Browse", Icons.Filled.Search, Icons.Outlined.Search),
+    Radicals("Radicals", BambooIcons.Radicals, BambooIcons.Radicals),
     Settings("Settings", Icons.Filled.Settings, Icons.Outlined.Settings),
 }
 

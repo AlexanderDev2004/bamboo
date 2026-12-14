@@ -21,6 +21,9 @@ data object CameraRoute
 data object HistoryRoute
 
 @Serializable
+data object RadicalsRoute
+
+@Serializable
 data class ReaderRoute(val scanId: String)
 
 @Serializable

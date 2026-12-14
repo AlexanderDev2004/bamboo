@@ -29,11 +29,14 @@ import com.bamboo.app.ui.nav.CameraRoute
 import com.bamboo.app.ui.nav.HistoryRoute
 import com.bamboo.app.ui.nav.HomeRoute
 import com.bamboo.app.ui.nav.LensRoute
+import com.bamboo.app.ui.nav.RadicalsRoute
 import com.bamboo.app.ui.nav.ReaderRoute
 import com.bamboo.app.ui.nav.ReviewRoute
 import com.bamboo.app.ui.nav.SearchRoute
 import com.bamboo.app.ui.nav.SettingsRoute
 import com.bamboo.app.ui.nav.WordRoute
+import com.bamboo.app.ui.radicals.RadicalsScreen
+import com.bamboo.app.ui.radicals.RadicalsViewModel
 import com.bamboo.app.ui.reader.ReaderScreen
 import com.bamboo.app.ui.reader.ReaderViewModel
 import com.bamboo.app.ui.review.ReviewScreen
@@ -65,6 +68,7 @@ fun BambooApp(
                 TopDestination.Read -> HomeRoute
                 TopDestination.Review -> ReviewRoute
                 TopDestination.Browse -> SearchRoute()
+                TopDestination.Radicals -> RadicalsRoute
                 TopDestination.Settings -> SettingsRoute
             }
             navController.navigate(route) {
@@ -189,6 +193,16 @@ fun BambooApp(
                 onScan = { navController.navigate(CameraRoute) },
                 onFilterChange = viewModel::selectFilter,
                 onQueryChange = viewModel::onQueryChange,
+            )
+        }
+
+        composable<RadicalsRoute> {
+            val viewModel: RadicalsViewModel = bambooViewModel { RadicalsViewModel() }
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            RadicalsScreen(
+                state = state,
+                onQueryChange = viewModel::onQueryChange,
+                onDestinationSelected = navigateTop,
             )
         }
 

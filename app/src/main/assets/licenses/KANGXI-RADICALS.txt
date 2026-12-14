@@ -1,0 +1,19 @@
+Kangxi radical reference
+=======================
+
+Bamboo's Radicals screen contains a 214-entry Kangxi radical reference. Radical
+order follows the traditional Kangxi sequence. Simplified component forms are
+shown when they are the common modern form, such as 讠 for 言 and 钅 for 金.
+
+The Mandarin readings and concise English meanings are derived from Unicode
+Unihan data version 18.0.0, including kMandarin readings, Kangxi radical names,
+and kDefinition glosses. Some glosses are shortened for the reference table.
+
+Copyright © 1991-2026 Unicode, Inc.
+Licensed under the Unicode License V3. The full notice is in UNICODE.txt.
+
+Source: https://www.unicode.org/Public/UCD/latest/ucd/Unihan.zip
+License: https://www.unicode.org/license.txt
+
+The table is compiled into app/src/main/kotlin/com/bamboo/app/radicals/KangxiRadicals.kt
+and is available entirely offline.
