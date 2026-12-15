@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
@@ -20,6 +22,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -60,6 +63,7 @@ fun ReviewScreen(
     onBrowse: () -> Unit,
     onExport: () -> Unit,
     onExportMessageShown: () -> Unit,
+    onHskFilterChange: (ReviewHskFilter) -> Unit,
     onDestinationSelected: (TopDestination) -> Unit,
 ) {
     val context = LocalContext.current
@@ -116,9 +120,32 @@ fun ReviewScreen(
                 }
             }
 
+            if (state.totalCards > 0) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SectionLabel("Filter by HSK 3.0")
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(ReviewHskFilter.entries, key = { it.name }) { filter ->
+                                FilterChip(
+                                    selected = state.hskFilter == filter,
+                                    onClick = { onHskFilterChange(filter) },
+                                    label = { Text(filter.label) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             when {
                 state.loading -> item { LoadingCard() }
                 state.totalCards == 0 -> item { EmptyDeckCard(onBrowse = onBrowse) }
+                state.hskFilter != ReviewHskFilter.All && state.filteredCards == 0 -> item {
+                    FilterEmptyCard(
+                        filter = state.hskFilter,
+                        onShowAll = { onHskFilterChange(ReviewHskFilter.All) },
+                    )
+                }
                 state.current == null -> item {
                     CaughtUpCard(
                         state = state,
@@ -472,7 +499,23 @@ private fun EmptyDeckCard(onBrowse: () -> Unit) {
     ReviewMessageCard(
         title = "Your review deck is empty",
         body = "Open any word and tap Add to review. It will come back when it's due.",
-        onBrowse = onBrowse,
+        actionLabel = "Browse words",
+        onAction = onBrowse,
+    )
+}
+
+@Composable
+private fun FilterEmptyCard(filter: ReviewHskFilter, onShowAll: () -> Unit) {
+    val title = if (filter == ReviewHskFilter.Unlisted) {
+        "No unlisted cards"
+    } else {
+        "No ${filter.label} cards"
+    }
+    ReviewMessageCard(
+        title = title,
+        body = "No cards in your review deck match this HSK filter.",
+        actionLabel = "Show all",
+        onAction = onShowAll,
     )
 }
 
@@ -484,12 +527,18 @@ private fun CaughtUpCard(state: ReviewUiState, onBrowse: () -> Unit) {
     } else {
         "Nothing is due right now. The next card will return when it's time."
     }
+    val footer = if (state.hskFilter == ReviewHskFilter.All) {
+        "${cardsLabel(state.totalCards)} in your deck"
+    } else {
+        "${cardsLabel(state.filteredCards)} in ${state.hskFilter.label}"
+    }
     ReviewMessageCard(
         title = title,
         body = body,
-        onBrowse = onBrowse,
+        actionLabel = "Browse words",
+        onAction = onBrowse,
         detail = state.nextDueAt?.let { next -> "Next review ${formatDate(next)}" },
-        footer = "${cardsLabel(state.totalCards)} in your deck",
+        footer = footer,
     )
 }
 
@@ -497,7 +546,8 @@ private fun CaughtUpCard(state: ReviewUiState, onBrowse: () -> Unit) {
 private fun ReviewMessageCard(
     title: String,
     body: String,
-    onBrowse: () -> Unit,
+    actionLabel: String,
+    onAction: () -> Unit,
     detail: String? = null,
     footer: String? = null,
 ) {
@@ -551,7 +601,7 @@ private fun ReviewMessageCard(
                 )
             }
             Spacer(Modifier.height(2.dp))
-            Button(onClick = onBrowse) { Text("Browse words") }
+            Button(onClick = onAction) { Text(actionLabel) }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.bamboo.app.ui.radicals
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +52,7 @@ private val HorizontalPadding = 14.dp
 fun RadicalsScreen(
     state: RadicalsUiState,
     onQueryChange: (String) -> Unit,
+    onCharacter: (String) -> Unit,
     onDestinationSelected: (TopDestination) -> Unit,
 ) {
     BambooScaffold(
@@ -139,7 +141,7 @@ fun RadicalsScreen(
                     items = state.results,
                     key = { _, radical -> radical.number },
                 ) { index, radical ->
-                    RadicalRow(radical)
+                    RadicalRow(radical, onClick = { onCharacter(radical.character) })
                     if (index < state.results.lastIndex) {
                         HorizontalDivider(
                             modifier = Modifier.padding(horizontal = HorizontalPadding),
@@ -150,8 +152,9 @@ fun RadicalsScreen(
             }
             item {
                 Text(
-                    text = "Simplified radical forms. Pinyin from Unicode Unihan; " +
-                        "meanings follow Unicode Kangxi radical names. Stored on this device.",
+                    text = "Simplified radical forms. Tap a radical to open its character. " +
+                        "Pinyin from Unicode Unihan; meanings follow Unicode Kangxi radical names. " +
+                        "Stored on this device.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 18.dp),
@@ -226,10 +229,11 @@ private fun RadicalTableHeader() {
 }
 
 @Composable
-private fun RadicalRow(radical: KangxiRadical) {
+private fun RadicalRow(radical: KangxiRadical, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(onClickLabel = "Open ${radical.character}", onClick = onClick)
             .heightIn(min = 58.dp)
             .padding(horizontal = HorizontalPadding, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,

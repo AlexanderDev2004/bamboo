@@ -19,6 +19,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.bamboo.app.AppContainer
 import com.bamboo.app.assist.AssistContract.LensRequest
 import com.bamboo.app.assist.AssistContract.OpenScanRequest
+import com.bamboo.app.ui.character.CharacterScreen
+import com.bamboo.app.ui.character.CharacterViewModel
 import com.bamboo.app.ui.components.TopDestination
 import com.bamboo.app.ui.home.HomeScreen
 import com.bamboo.app.ui.history.HistoryScreen
@@ -26,6 +28,7 @@ import com.bamboo.app.ui.history.HistoryViewModel
 import com.bamboo.app.ui.home.HomeViewModel
 import com.bamboo.app.ui.lens.LensScreen
 import com.bamboo.app.ui.nav.CameraRoute
+import com.bamboo.app.ui.nav.CharacterRoute
 import com.bamboo.app.ui.nav.HistoryRoute
 import com.bamboo.app.ui.nav.HomeRoute
 import com.bamboo.app.ui.nav.LensRoute
@@ -151,6 +154,7 @@ fun BambooApp(
                 onThemeChange = viewModel::setTheme,
                 onSpeechRatePreview = viewModel::previewSpeechRate,
                 onSpeechRateCommit = viewModel::saveSpeechRate,
+                onShowPinyinChange = viewModel::setShowPinyin,
                 onTestVoice = { viewModel.testVoice() },
                 onRetryDictionary = viewModel::retryDictionary,
                 onClearLocalData = viewModel::clearLocalData,
@@ -178,6 +182,7 @@ fun BambooApp(
                     exportLauncher.launch(container.ankiExport.fileName())
                 },
                 onExportMessageShown = viewModel::clearExportMessage,
+                onHskFilterChange = viewModel::setHskFilter,
                 onDestinationSelected = navigateTop,
             )
         }
@@ -202,6 +207,7 @@ fun BambooApp(
             RadicalsScreen(
                 state = state,
                 onQueryChange = viewModel::onQueryChange,
+                onCharacter = { character -> navController.navigate(CharacterRoute(character)) },
                 onDestinationSelected = navigateTop,
             )
         }
@@ -227,6 +233,8 @@ fun BambooApp(
                 onWord = { word -> navController.navigate(WordRoute(word)) },
                 onSearch = { navController.navigate(SearchRoute()) },
                 onDelete = viewModel::delete,
+                onToggleStudyMode = viewModel::toggleStudyMode,
+                onSaveScrollPosition = viewModel::saveScrollPosition,
             )
         }
 
@@ -237,18 +245,34 @@ fun BambooApp(
             val note by viewModel.note.collectAsStateWithLifecycle()
             val noteSaved by viewModel.noteSaved.collectAsStateWithLifecycle()
             val inReview by viewModel.inReview.collectAsStateWithLifecycle()
+            val known by viewModel.known.collectAsStateWithLifecycle()
             WordScreen(
                 state = state,
                 note = note,
                 noteSaved = noteSaved,
                 inReview = inReview,
+                known = known,
                 onBack = { navController.popBackStack() },
                 onSpeak = viewModel::speak,
                 onNoteChange = viewModel::onNoteChange,
-                onCharacter = { character -> navController.navigate(WordRoute(character)) },
+                onCharacter = { character -> navController.navigate(CharacterRoute(character)) },
                 onSearchWord = { query -> navController.navigate(SearchRoute(query)) },
                 onOpenSettings = { navigateTop(TopDestination.Settings) },
                 onAddToReview = viewModel::addToReview,
+                onToggleKnown = viewModel::toggleKnown,
+            )
+        }
+
+        composable<CharacterRoute> { entry ->
+            val route = entry.toRoute<CharacterRoute>()
+            val viewModel: CharacterViewModel = bambooViewModel {
+                CharacterViewModel(it, route.character)
+            }
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            CharacterScreen(
+                state = state,
+                onBack = { navController.popBackStack() },
+                onWord = { word -> navController.navigate(WordRoute(word)) },
             )
         }
 

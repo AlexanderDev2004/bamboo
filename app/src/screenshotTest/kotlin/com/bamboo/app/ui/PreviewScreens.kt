@@ -5,14 +5,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.bamboo.app.DictionaryState
+import com.bamboo.app.character.CharacterMetadata
 import com.bamboo.app.data.ScanSource
 import com.bamboo.app.data.ScanSummary
 import com.bamboo.app.data.AppSettings
 import com.bamboo.app.data.ThemeMode
 import com.bamboo.app.domain.WordSegmenter
+import com.bamboo.app.domain.pageCoverage
 import com.bamboo.app.radicals.KangxiRadicals
 import com.bamboo.app.review.ReviewCard
 import com.bamboo.app.speech.SpeechState
+import com.bamboo.app.ui.character.CharacterScreen
+import com.bamboo.app.ui.character.CharacterUiState
 import com.bamboo.app.ui.components.TopDestination
 import com.bamboo.app.ui.history.HistoryFilter
 import com.bamboo.app.ui.history.HistoryScreen
@@ -24,7 +28,9 @@ import com.bamboo.app.ui.radicals.RadicalsUiState
 import com.bamboo.app.ui.reader.ReaderLineUi
 import com.bamboo.app.ui.reader.ReaderScreen
 import com.bamboo.app.ui.reader.ReaderUiState
+import com.bamboo.app.ui.reader.WordAnnotation
 import com.bamboo.app.ui.review.AnkiExportDialog
+import com.bamboo.app.ui.review.ReviewHskFilter
 import com.bamboo.app.ui.review.ReviewScreen
 import com.bamboo.app.ui.review.ReviewUiState
 import com.bamboo.app.ui.search.SearchScreen
@@ -106,11 +112,41 @@ private val reviewCard = ReviewCard(
     dueAt = 1_766_000_000_000,
 )
 
-private fun readerState(): ReaderUiState {
-    val segmenter = WordSegmenter(setOf("春眠", "不觉晓", "处处", "闻啼鸟", "夜来", "风雨声", "花落", "知多少"))
+private fun readerState(
+    studyMode: Boolean = false,
+    showPinyin: Boolean = true,
+): ReaderUiState {
+    val segmenter = WordSegmenter(
+        setOf("春", "眠", "不觉", "晓", "处处", "闻", "啼", "鸟", "夜", "来", "风雨", "声", "花", "落", "知", "多少"),
+    )
+    val lines = sampleScan.lines.map { ReaderLineUi(segmenter.segment(it)) }
+    val knownWords = setOf("春", "夜", "风雨", "花")
+    val annotations = mapOf(
+        "春" to WordAnnotation("chūn", "spring (season)"),
+        "眠" to WordAnnotation("mián", "to sleep"),
+        "不觉" to WordAnnotation("bù jué", "unconsciously"),
+        "晓" to WordAnnotation("xiǎo", "dawn"),
+        "处处" to WordAnnotation("chù chù", "everywhere"),
+        "闻" to WordAnnotation("wén", "to hear"),
+        "啼" to WordAnnotation("tí", "to cry"),
+        "鸟" to WordAnnotation("niǎo", "bird"),
+        "夜" to WordAnnotation("yè", "night"),
+        "来" to WordAnnotation("lái", "to come"),
+        "风雨" to WordAnnotation("fēng yǔ", "wind and rain"),
+        "声" to WordAnnotation("shēng", "sound"),
+        "花" to WordAnnotation("huā", "flower"),
+        "落" to WordAnnotation("luò", "to fall or drop"),
+        "知" to WordAnnotation("zhī", "to know"),
+        "多少" to WordAnnotation("duō shao", "how much?"),
+    )
     return ReaderUiState(
         scan = sampleScan,
-        lines = sampleScan.lines.map { ReaderLineUi(segmenter.segment(it)) },
+        lines = lines,
+        annotations = annotations,
+        coverage = pageCoverage(lines.flatMap { it.tokens }, knownWords),
+        knownWords = knownWords,
+        studyMode = studyMode,
+        showPinyin = showPinyin,
         loading = false,
     )
 }
@@ -149,6 +185,42 @@ private fun ReaderPreview() {
             onWord = {},
             onSearch = {},
             onDelete = {},
+            onToggleStudyMode = {},
+            onSaveScrollPosition = { _, _ -> },
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Reader study", widthDp = 390, heightDp = 844, showBackground = true)
+@Composable
+private fun ReaderStudyPreview() {
+    BambooTheme(ThemeMode.Light) {
+        ReaderScreen(
+            state = readerState(studyMode = true),
+            onBack = {},
+            onWord = {},
+            onSearch = {},
+            onDelete = {},
+            onToggleStudyMode = {},
+            onSaveScrollPosition = { _, _ -> },
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Reader no pinyin", widthDp = 390, heightDp = 844, showBackground = true)
+@Composable
+private fun ReaderNoPinyinPreview() {
+    BambooTheme(ThemeMode.Light) {
+        ReaderScreen(
+            state = readerState(showPinyin = false),
+            onBack = {},
+            onWord = {},
+            onSearch = {},
+            onDelete = {},
+            onToggleStudyMode = {},
+            onSaveScrollPosition = { _, _ -> },
         )
     }
 }
@@ -173,6 +245,7 @@ private fun WordPreview() {
             note = "Saw this in the first paragraph.",
             noteSaved = true,
             inReview = false,
+            known = false,
             onBack = {},
             onSpeak = { true },
             onNoteChange = {},
@@ -180,6 +253,7 @@ private fun WordPreview() {
             onSearchWord = {},
             onOpenSettings = {},
             onAddToReview = {},
+            onToggleKnown = {},
         )
     }
 }
@@ -201,6 +275,7 @@ private fun WordDarkPreview() {
             note = "",
             noteSaved = true,
             inReview = true,
+            known = true,
             onBack = {},
             onSpeak = { true },
             onNoteChange = {},
@@ -208,6 +283,27 @@ private fun WordDarkPreview() {
             onSearchWord = {},
             onOpenSettings = {},
             onAddToReview = {},
+            onToggleKnown = {},
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Character", widthDp = 390, heightDp = 844, showBackground = true)
+@Composable
+private fun CharacterPreview() {
+    BambooTheme(ThemeMode.Light) {
+        CharacterScreen(
+            state = CharacterUiState(
+                character = "学",
+                loading = false,
+                entries = listOf(learnCharacter),
+                metadata = CharacterMetadata(strokes = 8, radicalNumber = 39, hskLevel = 1),
+                radical = KangxiRadicals.all.first { it.number == 39 },
+                words = sampleEntries.drop(1),
+            ),
+            onBack = {},
+            onWord = {},
         )
     }
 }
@@ -234,6 +330,37 @@ private fun ReviewPreview() {
             onBrowse = {},
             onExport = {},
             onExportMessageShown = {},
+            onHskFilterChange = {},
+            onDestinationSelected = {},
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "Review HSK filter", widthDp = 390, heightDp = 844, showBackground = true)
+@Composable
+private fun ReviewHskFilterPreview() {
+    BambooTheme(ThemeMode.Light) {
+        ReviewScreen(
+            state = ReviewUiState(
+                loading = false,
+                current = reviewCard,
+                totalDue = 2,
+                reviewed = 0,
+                totalCards = 12,
+                filteredCards = 3,
+                hskFilter = ReviewHskFilter.Hsk1,
+                nextDueAt = 1_766_200_000_000,
+                speech = SpeechState.Ready("Japanese voice", "ja-JP"),
+            ),
+            onRefresh = {},
+            onReveal = {},
+            onRate = {},
+            onSpeak = { true },
+            onBrowse = {},
+            onExport = {},
+            onExportMessageShown = {},
+            onHskFilterChange = {},
             onDestinationSelected = {},
         )
     }
@@ -263,6 +390,7 @@ private fun ReviewAnswerPreview() {
             onBrowse = {},
             onExport = {},
             onExportMessageShown = {},
+            onHskFilterChange = {},
             onDestinationSelected = {},
         )
     }
@@ -292,6 +420,7 @@ private fun ReviewAnswerDarkPreview() {
             onBrowse = {},
             onExport = {},
             onExportMessageShown = {},
+            onHskFilterChange = {},
             onDestinationSelected = {},
         )
     }
@@ -316,6 +445,7 @@ private fun ReviewCaughtUpPreview() {
             onBrowse = {},
             onExport = {},
             onExportMessageShown = {},
+            onHskFilterChange = {},
             onDestinationSelected = {},
         )
     }
@@ -358,13 +488,14 @@ private fun SettingsPreview() {
     BambooTheme(ThemeMode.Light) {
         SettingsScreen(
             state = SettingsUiState(
-                settings = AppSettings(theme = ThemeMode.System, ttsRate = 0.92f),
+                settings = AppSettings(theme = ThemeMode.System, ttsRate = 0.92f, showPinyin = true),
                 dictionary = DictionaryState.Ready(sampleStats),
                 speech = SpeechState.Ready("Japanese (Japan)", "ja-JP"),
             ),
             onThemeChange = {},
             onSpeechRatePreview = {},
             onSpeechRateCommit = {},
+            onShowPinyinChange = {},
             onTestVoice = {},
             onRetryDictionary = {},
             onClearLocalData = {},
@@ -510,6 +641,7 @@ private fun RadicalsPreview() {
         RadicalsScreen(
             state = RadicalsUiState(),
             onQueryChange = {},
+            onCharacter = {},
             onDestinationSelected = {},
         )
     }
@@ -526,6 +658,7 @@ private fun RadicalsSearchPreview() {
                 results = KangxiRadicals.search("water"),
             ),
             onQueryChange = {},
+            onCharacter = {},
             onDestinationSelected = {},
         )
     }
@@ -542,6 +675,7 @@ private fun RadicalsSearchEmptyPreview() {
                 results = KangxiRadicals.search("dragonfruit"),
             ),
             onQueryChange = {},
+            onCharacter = {},
             onDestinationSelected = {},
         )
     }

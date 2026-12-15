@@ -30,6 +30,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -64,6 +65,7 @@ fun SettingsScreen(
     onThemeChange: (ThemeMode) -> Unit,
     onSpeechRatePreview: (Float) -> Unit,
     onSpeechRateCommit: (Float) -> Unit,
+    onShowPinyinChange: (Boolean) -> Unit,
     onTestVoice: () -> Unit,
     onRetryDictionary: () -> Unit,
     onClearLocalData: () -> Unit,
@@ -111,6 +113,30 @@ fun SettingsScreen(
                     SectionLabel("Appearance")
                     Spacer(Modifier.size(10.dp))
                     ThemeSegments(selected = state.settings.theme, onSelect = onThemeChange)
+                    Spacer(Modifier.size(14.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Spacer(Modifier.size(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Text("Reader pinyin", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "Show readings above Chinese words. Study mode still shows English glosses.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Switch(
+                            checked = state.settings.showPinyin,
+                            onCheckedChange = onShowPinyinChange,
+                        )
+                    }
                 }
             }
 
@@ -331,17 +357,17 @@ fun SettingsScreen(
                     SettingHeading(
                         icon = Icons.Outlined.Delete,
                         title = "Local data",
-                        subtitle = "Notes, recent words, scans, and review cards",
+                        subtitle = "Notes, recent words, known words, scans, Reader positions, and review cards",
                     )
                     Spacer(Modifier.size(10.dp))
                     Text(
-                        "The dictionary can be rebuilt at any time. Your notes and review schedule cannot be recovered after clearing.",
+                        "The dictionary can be rebuilt at any time. Your notes, known words, and review schedule cannot be recovered after clearing.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.size(10.dp))
                     OutlinedButton(onClick = { showClearDialog = true }) {
-                        Text("Clear notes, scans, and review")
+                        Text("Clear local study data")
                     }
                 }
             }
@@ -378,7 +404,7 @@ fun SettingsScreen(
             title = { Text("Clear local data?") },
             text = {
                 Text(
-                    "This removes every note, recent word, saved scan, and review card. The dictionary and settings are kept.",
+                    "This removes every note, recent word, known-word mark, saved scan, Reader position, and review card. The dictionary and settings are kept.",
                 )
             },
             confirmButton = {

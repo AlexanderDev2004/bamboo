@@ -13,8 +13,8 @@ class WordSegmenterTest {
         val tokens = segmenter.segment("我爱机器学习。")
 
         assertEquals(listOf("我", "爱", "机器学习", "。"), tokens.map { it.text })
-        assertTrue(tokens.first { it.text == "机器学习" }.known)
-        assertFalse(tokens.first { it.text == "我" }.known)
+        assertTrue(tokens.first { it.text == "机器学习" }.inDictionary)
+        assertFalse(tokens.first { it.text == "我" }.inDictionary)
         assertEquals("。", tokens.last().text)
         assertFalse(tokens.last().clickable)
     }

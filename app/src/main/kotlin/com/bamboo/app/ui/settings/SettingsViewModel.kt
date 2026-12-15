@@ -48,6 +48,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { container.userData.setTtsRate(rate) }
     }
 
+    fun setShowPinyin(show: Boolean) {
+        viewModelScope.launch { container.userData.setShowPinyin(show) }
+    }
+
     fun testVoice(): Boolean = container.speech.speak("日本語の音声です。")
 
     fun retryDictionary() = container.retryDictionary()
@@ -56,7 +60,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             container.userData.clearNotes()
             container.userData.clearRecentWords()
+            container.userData.clearKnownWords()
             container.scanStore.clearAll()
+            container.readerPositions.clearAll()
             container.reviewRepository.clearAll()
         }
     }

@@ -9,12 +9,14 @@ import com.bamboo.app.review.RecallRating
 import com.bamboo.app.review.ReviewCard
 import com.bamboo.app.speech.SpeechState
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class ReviewUiState(
     val loading: Boolean = true,
@@ -22,6 +24,8 @@ data class ReviewUiState(
     val totalDue: Int = 0,
     val reviewed: Int = 0,
     val totalCards: Int = 0,
+    val filteredCards: Int = 0,
+    val hskFilter: ReviewHskFilter = ReviewHskFilter.All,
     val revealed: Boolean = false,
     val saving: Boolean = false,
     val note: String = "",
@@ -38,11 +42,14 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(ReviewUiState())
     val state = _state.asStateFlow()
 
+    private val hskFilter = MutableStateFlow(ReviewHskFilter.All)
     private var queue: List<ReviewCard> = emptyList()
+    private var levelByWord: Map<String, Int?> = emptyMap()
+    private var loadJob: Job? = null
     private var noteJob: Job? = null
 
     init {
-        viewModelScope.launch { loadDue() }
+        reload()
         viewModelScope.launch {
             container.speech.state.collect { speech ->
                 _state.update { it.copy(speech = speech) }
@@ -53,7 +60,13 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
     fun refreshIfIdle() {
         val current = _state.value
         if (current.loading || current.current != null || current.saving) return
-        viewModelScope.launch { loadDue() }
+        reload()
+    }
+
+    fun setHskFilter(filter: ReviewHskFilter) {
+        if (hskFilter.value == filter || _state.value.saving) return
+        hskFilter.value = filter
+        reload()
     }
 
     fun reveal() {
@@ -70,16 +83,20 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
             try {
                 container.reviewRepository.review(current.word, rating)
                 val all = container.reviewRepository.cards.first()
+                val filter = hskFilter.value
+                val filtered = all.filter { card -> filter.matches(levelByWord[card.word]) }
                 queue = queue.drop(1)
                 _state.update {
                     it.copy(
                         current = queue.firstOrNull(),
                         reviewed = it.reviewed + 1,
                         totalCards = all.size,
+                        filteredCards = filtered.size,
+                        hskFilter = filter,
                         revealed = false,
                         saving = false,
                         note = "",
-                        nextDueAt = all.minOfOrNull { card -> card.dueAt },
+                        nextDueAt = filtered.minOfOrNull { card -> card.dueAt },
                     )
                 }
                 queue.firstOrNull()?.let { next -> loadNote(next.word) }
@@ -141,17 +158,30 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
         _state.update { it.copy(exportMessage = null) }
     }
 
+    private fun reload() {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch { loadDue() }
+    }
+
     private suspend fun loadDue() {
         val all = container.reviewRepository.cards.first()
+        val filter = hskFilter.value
+        val levels = withContext(Dispatchers.IO) {
+            all.associate { card -> card.word to container.hskLevels.levelFor(card.word) }
+        }
+        levelByWord = levels
+        val filtered = all.filter { card -> filter.matches(levels[card.word]) }
         val now = System.currentTimeMillis()
-        queue = all.filter { it.dueAt <= now }.sortedBy { it.dueAt }
+        queue = filtered.filter { it.dueAt <= now }.sortedBy { it.dueAt }
         noteJob?.cancel()
         _state.value = ReviewUiState(
             loading = false,
             current = queue.firstOrNull(),
             totalDue = queue.size,
             totalCards = all.size,
-            nextDueAt = all.minOfOrNull { card -> card.dueAt },
+            filteredCards = filtered.size,
+            hskFilter = filter,
+            nextDueAt = filtered.minOfOrNull { card -> card.dueAt },
             speech = container.speech.state.value,
         )
         queue.firstOrNull()?.let { card -> loadNote(card.word) }

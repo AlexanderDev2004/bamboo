@@ -30,4 +30,7 @@ data class ReaderRoute(val scanId: String)
 data class WordRoute(val word: String)
 
 @Serializable
+data class CharacterRoute(val character: String)
+
+@Serializable
 data class LensRoute(val imagePath: String? = null, val text: String? = null)

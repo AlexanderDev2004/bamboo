@@ -1,10 +1,12 @@
 package com.bamboo.app.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
@@ -29,12 +31,18 @@ class UserDataRepository(context: Context) {
                     ThemeMode.entries.firstOrNull { it.name == stored }
                 } ?: ThemeMode.System,
                 ttsRate = (preferences[TTS_RATE] ?: 0.92f).coerceIn(0.6f, 1.4f),
+                showPinyin = preferences[SHOW_PINYIN] ?: true,
+                studyMode = preferences[STUDY_MODE] ?: false,
             )
         }
 
     val recentWords: Flow<List<String>> = appContext.settingsDataStore.data
         .catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
         .map { preferences -> decodeWords(preferences[RECENT_WORDS]) }
+
+    val knownWords: Flow<Set<String>> = appContext.settingsDataStore.data
+        .catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
+        .map { preferences -> preferences[KNOWN_WORDS].orEmpty() }
 
     fun noteFor(word: String): Flow<String> = appContext.settingsDataStore.data
         .catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
@@ -46,6 +54,14 @@ class UserDataRepository(context: Context) {
 
     suspend fun setTtsRate(rate: Float) {
         appContext.settingsDataStore.edit { it[TTS_RATE] = rate.coerceIn(0.6f, 1.4f) }
+    }
+
+    suspend fun setShowPinyin(show: Boolean) {
+        appContext.settingsDataStore.edit { it[SHOW_PINYIN] = show }
+    }
+
+    suspend fun setStudyMode(enabled: Boolean) {
+        appContext.settingsDataStore.edit { it[STUDY_MODE] = enabled }
     }
 
     suspend fun recordRecentWord(word: String) {
@@ -61,6 +77,27 @@ class UserDataRepository(context: Context) {
 
     suspend fun clearRecentWords() {
         appContext.settingsDataStore.edit { it.remove(RECENT_WORDS) }
+    }
+
+    suspend fun setKnown(word: String, known: Boolean) {
+        val value = word.trim()
+        if (value.isEmpty()) return
+        appContext.settingsDataStore.edit { preferences ->
+            val updated = if (known) {
+                preferences[KNOWN_WORDS].orEmpty() + value
+            } else {
+                preferences[KNOWN_WORDS].orEmpty() - value
+            }
+            if (updated.isEmpty()) {
+                preferences.remove(KNOWN_WORDS)
+            } else {
+                preferences[KNOWN_WORDS] = updated
+            }
+        }
+    }
+
+    suspend fun clearKnownWords() {
+        appContext.settingsDataStore.edit { it.remove(KNOWN_WORDS) }
     }
 
     suspend fun saveNote(word: String, note: String) {
@@ -95,7 +132,10 @@ class UserDataRepository(context: Context) {
     private companion object {
         val THEME = stringPreferencesKey("theme")
         val TTS_RATE = floatPreferencesKey("tts_rate")
+        val SHOW_PINYIN = booleanPreferencesKey("show_pinyin")
+        val STUDY_MODE = booleanPreferencesKey("study_mode")
         val RECENT_WORDS = stringPreferencesKey("recent_words")
+        val KNOWN_WORDS = stringSetPreferencesKey("known_words")
         const val NOTE_PREFIX = "note:"
     }
 }

@@ -15,13 +15,23 @@ The app stores the dictionary in a local SQLite FTS4 index and displays definiti
 
 ## Unicode Kangxi radicals and Unihan
 
-The radical reference uses Kangxi radical order and simplified component forms. Its Mandarin readings and concise English meanings are derived from Unicode Unihan data version 18.0.0.
+The radical reference uses Kangxi radical order and simplified component forms. Its Mandarin readings and concise English meanings are derived from Unicode Unihan data version 18.0.0. The character detail screen uses the same Unihan version for total strokes and radical-stroke numbers.
 
 - Copyright © 1991-2026 Unicode, Inc.
 - License: Unicode License V3, https://www.unicode.org/license.txt
 - Source: https://www.unicode.org/Public/UCD/latest/ucd/Unihan.zip
 
-The table itself is at `app/src/main/kotlin/com/bamboo/app/radicals/KangxiRadicals.kt`. The bundled notices are at `app/src/main/assets/licenses/KANGXI-RADICALS.txt` and `app/src/main/assets/licenses/UNICODE.txt`.
+The radical table is at `app/src/main/kotlin/com/bamboo/app/radicals/KangxiRadicals.kt`. Character strokes and radical numbers are in `app/src/main/assets/character/unihan.txt.gz.bin`. The bundled notices are at `app/src/main/assets/licenses/KANGXI-RADICALS.txt` and `app/src/main/assets/licenses/UNICODE.txt`.
+
+## HSK 3.0 character and word levels
+
+The character detail screen shows character recognition levels, and the Review deck filters cards by word level, using the `hsk3-vocabulary` dataset by Yujay. The 3,088-character list and 11,000-word list come from the Center for Language Education and Cooperation (CLEC) HSK Examination Syllabus (2025). A word listed at several levels uses its earliest level; the combined HSK 7–9 band is stored as level 7.
+
+- Data: `hsk3-vocabulary` by Yujay, data version 2026.11.7, https://github.com/itsyujay/hsk3-vocabulary
+- License: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+- Credit: HSK 3.0 word data: hsk3-vocabulary by Yujay (hanzidrill.com/open-data), CC BY 4.0.
+
+The bundled character and word levels are in `app/src/main/assets/character/hsk3.txt.gz.bin` and `app/src/main/assets/character/hsk3_words.txt.gz.bin`. The notice and license text are at `app/src/main/assets/licenses/HSK3-VOCABULARY.txt`.
 
 ## PP-OCRv5 models
 

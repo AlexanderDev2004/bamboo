@@ -58,6 +58,14 @@ class WordViewModel(
             initialValue = false,
         )
 
+    val known = container.userData.knownWords
+        .map { words -> word in words }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = false,
+        )
+
     private var noteEdited = false
     private var noteSaveJob: Job? = null
 
@@ -137,6 +145,13 @@ class WordViewModel(
     fun speak(): Boolean {
         val spoken = _state.value.japaneseReading ?: word
         return container.speech.speak(spoken)
+    }
+
+    fun toggleKnown() {
+        val markKnown = !known.value
+        viewModelScope.launch {
+            container.userData.setKnown(word, markKnown)
+        }
     }
 
     fun addToReview() {

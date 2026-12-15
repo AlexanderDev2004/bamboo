@@ -5,7 +5,7 @@ data class WordToken(
     val start: Int,
     val end: Int,
     val clickable: Boolean,
-    val known: Boolean,
+    val inDictionary: Boolean,
 )
 
 /**
@@ -16,10 +16,10 @@ data class WordToken(
  * tokenized by Kuromoji's IPADIC model so Japanese text keeps its word boundaries. Kuromoji
  * also supplies the Japanese reading used by the offline Japanese text-to-speech voice.
  */
-class WordSegmenter(private val knownWords: Set<String>) {
+class WordSegmenter(private val dictionaryWords: Set<String>) {
 
     private val maxWordLength: Int =
-        knownWords.maxOfOrNull { it.length }?.coerceIn(1, 12) ?: 1
+        dictionaryWords.maxOfOrNull { it.length }?.coerceIn(1, 12) ?: 1
 
     private val kuromoji by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         com.atilika.kuromoji.ipadic.Tokenizer()
@@ -53,7 +53,7 @@ class WordSegmenter(private val knownWords: Set<String>) {
                     var length = 1
                     for (candidateLength in longest downTo 2) {
                         val candidate = text.substring(index, index + candidateLength)
-                        if (candidate.all(::isHan) && knownWords.contains(candidate)) {
+                        if (candidate.all(::isHan) && dictionaryWords.contains(candidate)) {
                             length = candidateLength
                             break
                         }
@@ -64,7 +64,7 @@ class WordSegmenter(private val knownWords: Set<String>) {
                         start = index,
                         end = index + length,
                         clickable = true,
-                        known = knownWords.contains(word),
+                        inDictionary = dictionaryWords.contains(word),
                     )
                     index += length
                 }
@@ -72,12 +72,12 @@ class WordSegmenter(private val knownWords: Set<String>) {
                     val start = index
                     while (index < text.length && isWordCharacter(text[index])) index++
                     val word = text.substring(start, index)
-                    tokens += WordToken(word, start, index, clickable = true, known = knownWords.contains(word))
+                    tokens += WordToken(word, start, index, clickable = true, inDictionary = dictionaryWords.contains(word))
                 }
                 else -> {
                     val start = index
                     while (index < text.length && !isHan(text[index]) && !isWordCharacter(text[index])) index++
-                    tokens += WordToken(text.substring(start, index), start, index, clickable = false, known = false)
+                    tokens += WordToken(text.substring(start, index), start, index, clickable = false, inDictionary = false)
                 }
             }
         }
@@ -95,7 +95,7 @@ class WordSegmenter(private val knownWords: Set<String>) {
             val start = text.indexOf(surface, cursor)
             if (start < 0) return segmentChinese(text)
             if (start > cursor) {
-                tokens += WordToken(text.substring(cursor, start), cursor, start, clickable = false, known = false)
+                tokens += WordToken(text.substring(cursor, start), cursor, start, clickable = false, inDictionary = false)
             }
             val end = start + surface.length
             if (surface.all(::isHan)) {
@@ -108,13 +108,13 @@ class WordSegmenter(private val knownWords: Set<String>) {
                     start = start,
                     end = end,
                     clickable = surface.any { it.isLetterOrDigit() },
-                    known = knownWords.contains(surface),
+                    inDictionary = dictionaryWords.contains(surface),
                 )
             }
             cursor = end
         }
         if (cursor < text.length) {
-            tokens += WordToken(text.substring(cursor), cursor, text.length, clickable = false, known = false)
+            tokens += WordToken(text.substring(cursor), cursor, text.length, clickable = false, inDictionary = false)
         }
         return tokens
     }

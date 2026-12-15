@@ -80,7 +80,10 @@ class HistoryViewModel(private val container: AppContainer) : ViewModel() {
 
     fun delete(scanId: String) {
         viewModelScope.launch {
-            runCatching { container.scanStore.delete(scanId) }
+            runCatching {
+                container.scanStore.delete(scanId)
+                container.readerPositions.clear(scanId)
+            }
         }
     }
 }

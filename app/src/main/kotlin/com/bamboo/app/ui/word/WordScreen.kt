@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
@@ -25,6 +26,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +59,7 @@ fun WordScreen(
     note: String,
     noteSaved: Boolean,
     inReview: Boolean,
+    known: Boolean,
     onBack: () -> Unit,
     onSpeak: () -> Boolean,
     onNoteChange: (String) -> Unit,
@@ -64,6 +67,7 @@ fun WordScreen(
     onSearchWord: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onAddToReview: () -> Unit,
+    onToggleKnown: () -> Unit,
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -109,12 +113,14 @@ fun WordScreen(
                 note = note,
                 noteSaved = noteSaved,
                 inReview = inReview,
+                known = known,
                 padding = padding,
                 onSpeak = onSpeak,
                 onNoteChange = onNoteChange,
                 onCharacter = onCharacter,
                 onOpenSettings = onOpenSettings,
                 onAddToReview = onAddToReview,
+                onToggleKnown = onToggleKnown,
             )
         }
     }
@@ -126,12 +132,14 @@ private fun WordContent(
     note: String,
     noteSaved: Boolean,
     inReview: Boolean,
+    known: Boolean,
     padding: PaddingValues,
     onSpeak: () -> Boolean,
     onNoteChange: (String) -> Unit,
     onCharacter: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onAddToReview: () -> Unit,
+    onToggleKnown: () -> Unit,
 ) {
     val primary = state.entries.firstOrNull() ?: return
     val speech = state.speech
@@ -195,6 +203,34 @@ private fun WordContent(
                         )
                     }
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    FilterChip(
+                        selected = known,
+                        onClick = onToggleKnown,
+                        label = { Text(if (known) "Known" else "Mark known") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = if (known) Icons.Outlined.Check else Icons.Outlined.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                    )
+                    Text(
+                        text = if (known) {
+                            "Counts toward page coverage. Review stays separate."
+                        } else {
+                            "Counts toward page coverage."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 if (speech !is SpeechState.Ready) {
                     VoiceNotice(speech = speech, onOpenSettings = onOpenSettings)
                 }
@@ -225,7 +261,7 @@ private fun WordContent(
             ReviewPrompt(inReview = inReview, onAddToReview = onAddToReview)
         }
 
-        if (state.characters.size > 1) {
+        if (state.characters.isNotEmpty()) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionLabel("Characters")

@@ -2,6 +2,9 @@ package com.bamboo.app
 
 import android.app.Application
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.bamboo.app.character.CharacterMetadataStore
+import com.bamboo.app.character.HskLevelStore
+import com.bamboo.app.data.ReaderPositionStore
 import com.bamboo.app.data.ScanRepository
 import com.bamboo.app.data.ScanStore
 import com.bamboo.app.data.UserDataRepository
@@ -41,6 +44,9 @@ class AppContainer(private val application: Application) {
 
     val userData = UserDataRepository(application)
     val scanStore = ScanStore(application)
+    val readerPositions = ReaderPositionStore(application)
+    val characterMetadata = CharacterMetadataStore(application)
+    val hskLevels = HskLevelStore(application)
     val speech = SpeechController(application)
     val scanRepository = ScanRepository(OcrProcessor(application), scanStore)
     val reviewRepository = ReviewRepository(application)

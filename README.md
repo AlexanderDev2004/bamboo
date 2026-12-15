@@ -20,6 +20,11 @@
 - Runs PP-OCRv5 mobile detection and recognition locally on ONNX Runtime.
 - Turns recognized lines into tappable words with longest-match segmentation against CC-CEDICT.
 - Shows pinyin, English senses, measure words, and a character breakdown for each entry.
+- Marks words as known and shows how much of a scanned page is already covered by known vocabulary.
+- Shows pinyin above dictionary words in the Reader, with a Settings toggle and a Study mode that adds English glosses, underlines new words, mutes known words, and is remembered between sessions.
+- Remembers each scanned page's scroll position and restores it when the page is reopened.
+- Opens a character detail screen with readings, meanings, stroke count, Kangxi radical, HSK 3.0 level, and compounds that use the character.
+- Filters the review deck by HSK 3.0 word level, including 7–9 and Unlisted.
 - Searches the local dictionary by hanzi, pinyin, or English using SQLite FTS4.
 - Includes a searchable reference to all 214 Kangxi radicals, with each simplified radical form, its Mandarin pinyin, and a concise English meaning.
 - Saves a note for each word in DataStore.
@@ -34,6 +39,10 @@
 | Reader | Word entry |
 | --- | --- |
 | ![Reader screen](docs/screens/reader.png) | ![Word entry screen](docs/screens/word.png) |
+
+![Character detail screen](docs/screens/character.png)
+
+![Reader study mode](docs/screens/reader-study.png)
 
 | Review front | Review answer |
 | --- | --- |
@@ -56,11 +65,12 @@
 | Language and UI | Kotlin 2.4.10, Jetpack Compose, Material 3 Expressive `1.5.0-rc01` |
 | State and navigation | ViewModel + StateFlow, Navigation Compose type-safe routes |
 | Persistence | DataStore Preferences, bundled SQLite through `androidx.sqlite` |
-| Review scheduling | In-app SM-2-inspired scheduler, four recall grades, due queue in DataStore |
+| Review scheduling | In-app SM-2-inspired scheduler, four recall grades, due queue in DataStore, HSK 3.0 filters |
 | Anki export | Schema-11 `.apkg` with a Bamboo deck, note type, and scheduling columns, written through the Storage Access Framework |
 | Screen overlay | Opt-in `AccessibilityService` floating button using `TYPE_ACCESSIBILITY_OVERLAY` and `takeScreenshot` |
 | Dictionary search | FTS4 with `unicode61`, an indexed headword table, and pinyin search forms |
 | Radical reference | 214 Kangxi entries with local search across character, pinyin, and English; Unicode Unihan 18.0.0 readings and glosses |
+| Character detail | CC-CEDICT readings and senses; Unicode Unihan 18.0.0 strokes and radicals; HSK 3.0 character recognition levels |
 | OCR | PP-OCRv5 mobile detection and recognition on ONNX Runtime 1.32.0, in pure-JVM `:ocr` |
 | Text recognition models | `ppocrv5-mobile-det.onnx` (4.6 MB), `ppocrv5-mobile-rec.onnx` (16 MB) |
 | Segmentation | Kuromoji 0.9.0 with IPADIC, plus dictionary longest-match for Chinese |
@@ -134,13 +144,33 @@ Exact headword matches rank above prefixes, pinyin matches, and definition match
 
 ### Radicals
 
-The **Radicals** tab opens a 214-row Kangxi reference. Each row shows the simplified radical form, its Mandarin pinyin, and a concise English meaning. Search normalizes tone marks and punctuation, so 水, shui, shuǐ, and water all find radical 85.
+The **Radicals** tab opens a 214-row Kangxi reference. Each row shows the simplified radical form, its Mandarin pinyin, and a concise English meaning. Tap a row to open that character's detail screen. Search normalizes tone marks and punctuation, so 水, shui, shuǐ, and water all find radical 85.
 
 The table is compiled into the app from Unicode Unihan 18.0.0 data. It does not call a lookup service or load a web page.
+
+### Character detail
+
+Tapping a character in a word entry, or a radical in the reference, opens its character screen. It shows the local dictionary readings and senses, total stroke count, the Kangxi radical, and a short list of compounds that use the character. Compounds open as normal word entries, and **Open word entry** goes to the full entry for notes, known marks, and review.
+
+The **HSK 3.0 level** is the character's recognition level in the 2025 syllabus, shown as 1–6 or 7–9. Characters outside the 3,088-character list show **Not listed**. The stroke and radical numbers come from a compact Unihan 18.0.0 table, and the HSK character and word levels from the CC BY 4.0 `hsk3-vocabulary` dataset; both are bundled in the APK. The same word levels drive the HSK filter on the Review deck. The screen does not use a network lookup or a handwriting service.
+
+### Known words and page coverage
+
+Mark a word as known from its entry. Known words are stored locally and stay separate from the review deck, so marking a word does not change its review schedule.
+
+A scanned page shows its coverage: how many unique dictionary headwords on the page are marked known. Repeated words count once, and punctuation or characters that did not resolve to a dictionary headword are left out. Clearing local study data removes the marks.
+
+Pinyin appears above each dictionary word in the Reader, whether Study mode is on or off. Turn it off under **Settings → Appearance → Reader pinyin**; Study mode still shows its English glosses. Turn on **Study** in the coverage card to read the page against the known set: new words are underlined, every dictionary word gets a short English gloss below its line, and known words, including their glosses, are muted. The legend below the progress bar explains the marks. Study mode is a global Reader preference, remembered across sessions; it does not alter the scan itself.
+
+Pinyin and glosses come from the same bundled CC-CEDICT entries as the dictionary. When a character has several readings, Bamboo prefers an ordinary lowercase reading, then a neutral final syllable, then the entry with the most senses, instead of a surname, variant, or rare place-name reading.
+
+The Reader also remembers the scroll position for each page. Reopening a scan returns to the same place; deleting the scan or clearing local data removes that saved position.
 
 ## Review deck
 
 Open any entry and tap **Add to review**. The card stores the word, pinyin, and its first definitions, plus a link to your live note. Reviewing is deliberately active: the front shows only the hanzi. **Show answer** reveals pinyin, senses, and your note; then **Again**, **Hard**, **Good**, or **Easy** schedules the next appearance.
+
+The HSK chips above the review card filter the due queue by HSK 3.0 word level: All, HSK 1–6, HSK 7–9, or Unlisted. A word listed at several levels uses its earliest level. The filter changes only which cards are shown and counted; it leaves every card's schedule untouched. Anki export still writes the full deck.
 
 The scheduler is a small SM-2-inspired model:
 
@@ -185,9 +215,9 @@ Some devices and OEM assistants do not pass screenshots to third-party assistant
 
 - The merged manifest contains no network, storage, or overlay permission. The only runtime permission is the camera. It removes `INTERNET` and `ACCESS_NETWORK_STATE` that transitive libraries declare. The accessibility service is bound by the system and adds no storage, overlay, or network permission.
 - `android:allowBackup` is false, so scans, notes, and review cards are not included in cloud backups.
-- The dictionary, OCR models, and character table are bundled assets, and the radical reference is compiled into the app.
+- The dictionary, OCR models, character metadata and HSK tables, and radical reference are bundled or compiled into the app.
 - TTS selects a Japanese voice whose `isNetworkConnectionRequired` flag is false. The app never opens a network connection.
-- Notes and scan metadata live in app-private DataStore files. Scan images, the review deck, and review schedules live in app-private storage.
+- Notes, scan metadata, and Reader scroll positions live in app-private DataStore files. Scan images, the review deck, review schedules, and known-word marks live in app-private storage.
 - Anki export writes only to the document the user chooses in Android's file picker. It requests no storage permission and sends nothing over a network.
 - The floating lens reads window-change events only to hide its button inside Bamboo. It does not retrieve window content and captures the display only after a tap.
 
@@ -211,9 +241,14 @@ Results:
 - A temporary full-data import check measured 4.3 to 4.8 seconds, 125,571 entries, and 198,918 headwords.
 - Segmenter tests pass for longest-match Chinese, punctuation, Kuromoji tokenization, and Japanese readings that IPADIC actually knows.
 - Review scheduler tests cover new-card intervals, Good progression, Hard and Easy pacing, Again lapses, ease bounds, and the one-year cap.
+- HSK filter tests cover band matching, 7–9, and Unlisted, plus the word-level table parser.
+- Coverage tests count unique dictionary words, ignore punctuation and unresolved text, and handle known words that are not on the page.
+- Reader annotation tests prefer ordinary and neutral-tone readings over surname, variant, and place-name entries, and shorten glosses.
+- Reader position tests save independent positions per scan, restore them, and clear them individually and together.
+- Character metadata tests parse total strokes and radical numbers from the bundled Unihan table and HSK levels from the bundled HSK 3.0 character list.
 - Radical tests check all 214 entries, their Kangxi order, and search by hanzi, toned and untoned pinyin, English, case, and punctuation.
 - Anki package tests open the generated `collection.anki2`, verify the deck, note type, fields, and tags, and check new, review, and relearning card rows. A generated package was also imported into a fresh Anki 26.11 collection with scheduling enabled; the review card retained its 10-day due offset and ease, and the relearning card retained its timestamp and lapse.
-- Twenty-one Compose previews render and validate in the screenshot test engine, including history, search results, no matches, its empty state, a filtered history state, a filter with no matching pages, the radical table, its search and no-match states, the review front, the revealed answer in light and dark, the caught-up state, and the Anki export dialog.
+- Twenty-five Compose previews render and validate in the screenshot test engine, including history, search results, no matches, its empty state, a filtered history state, a filter with no matching pages, the radical table, its search and no-match states, the Reader study mode, the Reader without pinyin, the character detail, the review front, the HSK filter, the revealed answer in light and dark, the caught-up state, and the Anki export dialog.
 - The debug APK builds for `arm64-v8a`, `armeabi-v7a`, and `x86_64`. Inspection confirmed `FTS4` is present in the bundled SQLite native library and that no network permission is merged into the manifest.
 
 The shared sandbox has no emulator or KVM, so camera capture, the Assist lens, the floating accessibility lens, and device TTS were compiled and inspected but not exercised on a running device. The renders above are layoutlib preview renders, not physical-device screenshots. The floating lens in particular depends on Android's accessibility and screenshot APIs, so it needs a real-device check.
@@ -226,13 +261,15 @@ The shared sandbox has no emulator or KVM, so camera capture, the Assist lens, t
 - The review deck is local to Bamboo. Anki export produces a schema-11 `.apkg` with schedules, but Anki will discard those schedules unless **Import scheduling** is enabled in its import dialog. TTS audio is not embedded.
 - The floating lens needs Android 11 or newer, accessibility access, and a window that permits screenshots. It cannot read `FLAG_SECURE` apps.
 - The Japanese voice pronounces Japanese. Chinese compounds without a single-token IPADIC reading are spoken from their written form.
-- The Radicals screen lists the 214 Kangxi components and their common meanings; it does not decompose every dictionary character into radicals.
+- Character detail shows a primary radical and total stroke count, not a full component decomposition or stroke order. The bundled Unihan table covers the BMP CJK Unified Ideographs; rare extension characters show no structure data.
+- The HSK label on a character is its HSK 3.0 character recognition level, not a word-level tag. Review cards can be filtered by HSK 3.0 word level, but word entries do not show HSK levels yet.
 - The debug APK is large because it contains both OCR models, the Kuromoji IPADIC dictionary, and ONNX Runtime. A release build or an Android App Bundle is the right distribution format.
 
 ## Credits and licenses
 
 - CC-CEDICT contributors. Dictionary data is licensed under CC BY-SA 4.0. The bundled notice is at `app/src/main/assets/licenses/CC-CEDICT.txt`.
-- Unicode, Inc. Kangxi radical names and Unihan readings for the radical reference, Unicode License V3. Notices are at `app/src/main/assets/licenses/KANGXI-RADICALS.txt` and `app/src/main/assets/licenses/UNICODE.txt`.
+- Unicode, Inc. Kangxi radical names, Unihan readings, total strokes, and radical-stroke data, Unicode License V3. Notices are at `app/src/main/assets/licenses/KANGXI-RADICALS.txt` and `app/src/main/assets/licenses/UNICODE.txt`.
+- HSK 3.0 character and word levels: `hsk3-vocabulary` by Yujay (`hanzidrill.com/open-data`), data version 2026.11.7, CC BY 4.0; word list from the CLEC HSK Examination Syllabus. Notice at `app/src/main/assets/licenses/HSK3-VOCABULARY.txt`.
 - PaddleOCR PP-OCRv5, Apache License 2.0. Model notice at `app/src/main/assets/licenses/PP-OCRv5.txt`.
 - Kuromoji 0.9.0 and IPADIC, Apache License 2.0 and the IPADIC license.
 - ONNX Runtime, MIT License.
